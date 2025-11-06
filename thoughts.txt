@@ -1,0 +1,29 @@
+Albania's situation could be much worse for real web apps:
+
+  Current test (single 4KB download):
+  - Kosovo/Macedonia: ~250ms stable
+  - Albania: 250-2134ms unstable
+
+  Real web app problems:
+
+  1. Waterfall effect - Sequential dependencies:
+    - HTML (wait) → CSS (wait) → JS (wait) → API calls
+    - Each 250-2000ms delay compounds
+    - Total: easily 5-10+ seconds for initial load
+  2. Many small requests worse than few large:
+    - 100 small requests (images, fonts, scripts) = 100 round trips
+    - Even if parallel (HTTP/2), TCP slow start + high latency kills throughput
+    - Bandwidth matters less than RTT for small objects
+  3. Interactive delays:
+    - Every API call: 250-2000ms
+    - Click button → wait → see result
+    - Albania's instability = unpredictable UX
+  4. Packet loss amplifies pain:
+    - High RTT + packet loss = retransmission delays stack
+    - TCP congestion control gets conservative
+
+  Albania probe showing classic signs:
+  - Routing issues (those spikes to 2s+)
+  - Or congested/unreliable upstream link
+  - Would devastate chatty web apps
+

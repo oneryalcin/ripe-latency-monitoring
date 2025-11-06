@@ -1,0 +1,292 @@
+     BGP Looking Glasses to check:
+     1. Hurricane Electric: https://bgp.he.net/AS42313
+     2. Route Views: https://www.routeviews.org/routeviews/
+     3. RIPE RIS: https://www.ripe.net/analyse/internet-measurements/routing-information-service-ris/ris-looking-glass
+     4. BGP.tools: https://bgp.tools/as/42313
+     5. IPInfo: https://ipinfo.io/AS42313
+
+
+⏺ Bash(whois 185.191.167.236 | grep -E "(origin|route|ASN|aut-num|NetName|netname|country)" | head -15)
+  ⎿  netname:        TelKos-CDN
+     country:        AL
+     route:          185.191.167.0/24
+     origin:         AS206262
+
+     https://bgp.he.net/net/185.191.166.0/24
+
+
+
+⏺ Bash(whois 46.99.212.83 | grep -E "(origin|route|ASN|aut-num|NetName|netname|country)" | head -15)
+  ⎿  netname:        AL-IPKO-20100608
+     country:        AL
+     country:        AL
+     route:          46.99.208.0/21
+     origin:         AS21246
+
+
+
+
+
+⏺ Perfect BGP data! Here's the key findings for AS42313 (ONE Albania):
+
+  Primary Path to US/Wikimedia
+
+  Main transit provider: AS6762 (Telecom Italia Sparkle)
+  - Route learnt in Milan (appears in almost all paths: 6762,13900)
+  - AS42313 is a customer of Sparkle (6762,40 - route learnt from customer)
+
+  Typical AS Paths to reach AS42313:
+
+  From US (common patterns):
+  1. ... → AS174 (Cogent) → AS6762 (Sparkle) → AS42313
+  2. ... → AS1299 (Arelion/Telia) → AS6762 (Sparkle) → AS42313
+  3. ... → AS3257 (GTT) → AS6762 (Sparkle) → AS42313
+  4. ... → AS2914 (NTT) → AS6762 (Sparkle) → AS42313
+  5. ... → AS3356 (Lumen/Level3) → AS6762 (Sparkle) → AS42313
+
+  Key Issues:
+
+  Single point of failure:
+  - Almost all traffic funnels through AS6762 in Milan, Italy
+  - Albania → Milan → US (backhaul to Europe first!)
+  - No direct US peering
+
+  Why latency spikes happen:
+  1. Geographic inefficiency: Albania → Milan → US East (triangular routing)
+  2. Dependency on Sparkle: Any congestion/issues at AS6762 Milan = problems
+  3. Limited upstream diversity: Mostly AS6762, some AS174 (Cogent)
+
+  Path length: 4-5 hops average, but geography matters more than hop count.
+
+  For your call center: traffic goes Albania → Italy → Atlantic → US, explaining why Kosovo/Macedonia (potentially different/better routing) perform better. Albania's spikes likely = congestion at Sparkle Milan
+   or on Sparkle's transatlantic links.
+
+
+
+
+  Bottom line for your call center app:
+
+  IPKO (Kosovo) wins for AWS US-EAST-1 connectivity:
+  - 2x more Level3 paths (AWS's major transit partner)
+  - Direct Washington DC routing markers
+  - 1 fewer hop in AS path
+  - Better upstream architecture
+
+  TELKOS (Albania) has:
+  - Extra hop through Serbia (AS202441)
+  - More central US routing (Kansas City focus)
+  - Telia-heavy (good, but less AWS-optimized)
+
+  This BGP analysis confirms what the latency measurements showed: Kosovo networks have better/more direct US east coast connectivity than Albania.
+
+\
+
+
+⏺ Perfect! Here's the detailed BGP path analysis in your requested format:
+
+  ---
+  1. AS206262 (Telkos - Albania)
+
+  IP: 185.191.167.236
+
+  Primary Path to US
+
+  Main transit provider: AS8400 (TELEKOM SRBIJA a.d., Serbia)
+  - Routes through Belgrade (all 1663 paths transit AS8400)
+  - AS206262 connects via AS202441 (MTS Serbia)
+  - Complete chain: Internet → AS8400 → AS202441 → AS206262
+
+  Typical AS Paths FROM US to AS206262:
+
+  From US (common patterns):
+  1. ... → AS1299 (Arelion/Telia) → AS8400 → AS202441 → AS206262
+  2. ... → AS3356 (Level3/Lumen) → AS8400 → AS202441 → AS206262
+  3. ... → AS174 (Cogent) → AS1299 (Arelion) → AS8400 → AS202441 → AS206262
+  4. ... → AS6453 (TATA) → AS8400 → AS202441 → AS206262
+  5. ... → AS6939 (Hurricane Electric) → AS8400 → AS202441 → AS206262
+  6. ... → AS2914 (NTT) → AS6453 (TATA) → AS8400 → AS202441 → AS206262
+  7. ... → AS3257 (GTT) → AS6453 (TATA) → AS8400 → AS202441 → AS206262
+
+  Key Communities:
+
+  - [AS1299: Belgrade (Customer)] - Routes learned in Belgrade
+  - [AS174: United States] - US origin via Cogent
+  - [AS3257: route originated in the US and Canada] - US origin via GTT
+
+  ---
+  2. AS21246 (IPKO - Kosovo)
+
+  IP: 46.99.212.83
+
+  Primary Path to US
+
+  Main transit provider: AS5603 (TELEKOM SRBIJA a.d., Serbia)
+  - Direct customer connection (no intermediate AS)
+  - Complete chain: Internet → AS5603 → AS21246
+  - AS5603 receives from: T-2 Slovenia (37%), Level3 (23%)
+
+  Typical AS Paths FROM US to AS21246:
+
+  From US (common patterns):
+  1. ... → AS3356 (Level3/Lumen) → AS5603 → AS21246
+  2. ... → AS174 (Cogent) → AS3356 (Level3) → AS5603 → AS21246
+  3. ... → AS1299 (Arelion/Telia) → AS5405 (T-2 Slovenia) → AS5603 → AS21246
+  4. ... → AS6939 (Hurricane Electric) → AS5603 → AS21246
+  5. ... → AS2914 (NTT) → AS5405 (T-2 Slovenia) → AS5603 → AS21246
+  6. ... → AS3257 (GTT) → AS5405 (T-2 Slovenia) → AS5603 → AS21246
+  7. ... → AS1299 (Arelion) → AS3320 (Deutsche Telekom) → AS5603 → AS21246
+
+  Key Communities:
+
+  - [AS3356: Croatia] [AS3356: ZAG1 - Zagreb 1] - Routes via Zagreb
+  - [AS174: United States] - US origin via Cogent
+  - [AS5405: Country: Slovenia] [AS5405: City: Ljubljana] - Via T-2 Slovenia
+  - [AS3356: Customer route] - AS5603 is Level3 customer
+
+  ---
+  Key Differences
+
+  IPKO advantages:
+  - 1 fewer hop (no AS202441 intermediate)
+  - Stronger Level3 presence (23% vs 9%) - better for AWS
+  - Routes learned in Zagreb (closer to Western Europe)
+
+  Telkos characteristics:
+  - Extra hop through AS202441 (MTS Serbia)
+  - Arelion-dominant (25%) - good but less AWS-optimized
+  - Belgrade-centric routing
+
+  Both rely on Serbian transit infrastructure, but IPKO has cleaner, more direct paths to US networks.
+
+
+
+
+  Diber Network 1:
+  - IP: 62.162.126.10
+  - Route: 62.162.0.0/16
+  - AS: AS6821 (Makedonski Telekom - MT)
+  - Country: North Macedonia
+
+  Diber Network 2:
+  - IP: 82.214.85.253
+  - Route: 82.214.85.0/24
+  - AS: AS25467 (AKTON)
+  - Country: North Macedonia
+
+  Now you can fetch BGP looking glass data from bgp.tools for:
+  1. AS6821 (route 62.162.0.0/16) - Makedonski Telekom
+  2. AS25467 (route 82.214.85.0/24) - AKTON
+
+
+
+ ---
+  BGP Analysis: North Macedonia (Skopje/Diber) - Paths to AWS US-EAST
+
+  AS6821 (Makedonski Telekom) - 62.162.126.10
+
+  Primary Path to US
+
+  Main transit provider: AS1299 (Arelion/Telia)
+  - 392 paths (25.7%) - Primary route for US destinations
+  - 69 paths with US geographic markers
+
+  Typical AS Paths FROM US to AS6821:
+
+  From US (common patterns):
+  1. ... → AS174 (Cogent) → AS1299 (Arelion) → AS6821
+  2. ... → AS52025 → AS1299 → AS6821
+  3. ... → AS3257 (GTT) → AS9002 → AS6821
+  4. ... → AS174 (Cogent) → AS3356 (Level3) → AS9002 → AS6821
+  5. ... → AS3491 → AS1299 → AS6821
+  6. ... → AS20473 → AS1299 → AS6821
+
+  Key Communities:
+
+  - [AS174: United States] - 34 occurrences
+  - [AS3257: route originated in US east coast] - US-EAST marker
+  - [AS5405: City: Ashburn] [AS5405: PoP: ASH1-US] - Ashburn datacenter
+  - [AS52025: Learned in Ashburn, United States] - Direct Ashburn
+
+  Tier-1 Stats (1,525 total paths):
+
+  1. AS1299 (Arelion): 392 paths (25.7%) - 69 US-marked
+  2. AS3356 (Level3): 139 paths (9.1%)
+  3. AS3257 (GTT): 98 paths (6.4%) - 38 US-marked (38.8%)
+  4. AS174 (Cogent): 57 paths (3.7%) - 59.6% US-marked ✓
+  5. AS2914 (NTT): 48 paths (3.1%)
+
+  ---
+  AS25467 (AKTON) - 82.214.85.253
+
+  Primary Path to US
+
+  Main transit providers:
+  - AS34772 (NEOTEL): 693 paths (38.6%) - Regional
+  - AS1299 (Arelion/Telia): 570 paths (31.7%) - 142 US-marked ✓
+
+  Typical AS Paths FROM US to AS25467:
+
+  From US (common patterns):
+  1. ... → AS174 (Cogent) → AS1299 (Arelion) → AS34772 → AS25467
+  2. ... → AS2914 (NTT) → AS1299 → AS34772 → AS25467
+  3. ... → AS52025 → AS1299 → AS34772 → AS25467
+  4. ... → AS3257 (GTT) → AS1299 → AS34772 → AS25467
+  5. ... → AS3491 → AS1299 → AS34772 → AS25467
+  6. ... → AS20473 → AS1299 → AS34772 → AS25467
+
+  Key Communities:
+
+  - [AS174: United States] - 69 occurrences
+  - [AS2914: North America MSA origins] - NTT US presence
+  - [AS52025: Learned in Ashburn, United States] - Direct Ashburn
+  - [AS1299: Vienna (Customer)] - Peering city
+
+  Tier-1 Stats (1,796 total paths):
+
+  1. AS1299 (Arelion): 571 paths (31.8%) - 142 US-marked (24.9%)
+  2. AS174 (Cogent): 92 paths (5.1%) - 70.7% US-marked ✓
+  3. AS3356 (Level3): 67 paths (3.7%)
+  4. AS3257 (GTT): 37 paths (2.1%)
+  5. AS2914 (NTT): 35 paths (1.9%) - 31.4% US-marked
+
+  ---
+  AWS US-EAST Path Summary
+
+  Best path to AWS US-EAST-1/2:
+  - AS174 (Cogent) has highest US percentage (59-70%)
+  - AS1299 (Arelion) carries most volume with strong US presence
+  - AS3257 (GTT) has explicit Ashburn datacenter
+
+  Expected AWS path:
+  - AWS US-EAST → AS174/AS1299 → AS1299 → [Regional] → Destination
+  - Hop count: 4-6 hops
+  - Both networks have confirmed Ashburn connectivity
+
+
+
+
+
+  Key Discovery: BGP ≠ Reality
+
+  Probe 62906 (Makedonski/AS6821):
+  - BGP predicted: AS1299/AS3356/AS174 (Tier-1s)
+  - Actually uses: AS6821 → AS41313 (Bulgaria) → AS9002 (RETN/UK) → AS16509 (AWS)
+  - Route: North Macedonia → Bulgaria → UK → US
+
+  Probe 61581 (IPKO/AS21246):
+  - BGP predicted: AS5603 → AS5405/AS3356
+  - Actually uses: AS21246 → AS5603 → AS3320 (Deutsche Telekom) → AS16509 (AWS)
+  - Route: Kosovo → Slovenia → Germany → US
+
+  Why BGP Didn't Match:
+
+  1. BGP shows advertisements (what routes are available)
+  2. Traceroute shows reality (what routes are actually used)
+  3. Commercial agreements determine actual paths
+  4. Regional peering (Bulgaria, Slovenia, Germany) preferred over Tier-1s
+
+  Major Insight:
+
+  100% routing stability - all 190 measurements per probe used identical paths. No diversity = single point of failure risk.
+
+  The full analysis is saved at /private/tmp/ripe-atlas-monitoring/traceroute_vs_bgp_analysis.md
